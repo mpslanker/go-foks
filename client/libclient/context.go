@@ -110,6 +110,10 @@ func (m MetaContext) DbGetGlobalKV(out core.Codecable, which DbType, key core.KV
 	return m.G().DbGetGlobalKV(m.Ctx(), out, which, key)
 }
 
+func (m MetaContext) DbListGlobalKVKeys(which DbType, prefix core.KVKey) ([]core.KVKey, error) {
+	return m.G().DbListGlobalKVKeys(m.Ctx(), which, prefix)
+}
+
 func (m MetaContext) Shutdown() {
 	m.G().Shutdown()
 }

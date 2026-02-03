@@ -293,6 +293,14 @@ func (g *GlobalContext) DbGetGlobalKV(
 	return db.GetGlobalKV(ctx, out, key)
 }
 
+func (g *GlobalContext) DbListGlobalKVKeys(ctx context.Context, which DbType, prefix core.KVKey) ([]core.KVKey, error) {
+	db, err := g.Db(ctx, which)
+	if err != nil {
+		return nil, err
+	}
+	return db.ListGlobalKVKeys(ctx, prefix)
+}
+
 func (d *DB) GetGlobalKV(
 	ctx context.Context,
 	out core.Codecable,
@@ -320,6 +328,28 @@ func (d *DB) GetGlobalKV(
 		return zed, err
 	}
 	return ret, nil
+}
+
+// ListGlobalKVKeys returns all keys in global_kv that have the given prefix.
+func (d *DB) ListGlobalKVKeys(ctx context.Context, prefix core.KVKey) ([]core.KVKey, error) {
+	d.Lock()
+	defer d.Unlock()
+	p := string(prefix) + "%"
+	q := `SELECT key FROM global_kv WHERE key LIKE $1 ORDER BY key`
+	rows, err := d.db.QueryContext(ctx, q, p)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var keys []core.KVKey
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		keys = append(keys, core.KVKey(k))
+	}
+	return keys, rows.Err()
 }
 
 type rawSetItem struct {
